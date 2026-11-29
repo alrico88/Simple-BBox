@@ -2,6 +2,7 @@
 b-form.mt-3(@submit.prevent='createWktFromText')
   b-form-group(
     :invalid-feedback='error',
+    :state='isValid',
     valid-feedback='Valid WKT'
   )
     b-form-textarea(
@@ -13,73 +14,59 @@ b-form.mt-3(@submit.prevent='createWktFromText')
       @dragover.prevent,
       placeholder="Enter the Well-Known-Text representation of a geometry here or drag and drop a file to this box"
     )
-  b-button(
+  b-button.w-100(
     type='submit',
     variant='success',
-    :disabled="!hasEnteredText",
-    block
-  ) #[b-icon-plus] Add WKT
+    :disabled="!hasEnteredText"
+  ) #[i.bi.bi-plus] Add WKT
 </template>
 
-<script>
-import {mapActions} from 'vuex';
+<script setup>
+import {computed, ref, watch} from 'vue';
+import {BButton, BForm, BFormGroup, BFormTextarea} from 'bootstrap-vue-next';
 import {validateWKT} from '@/helpers/validators';
-import debounce from 'lodash/debounce';
-import {readAsText} from 'promise-file-reader';
-import ToastMixin, {toastVariants} from '../mixins/ToastMixin';
+import {debounce} from '@/helpers/debounce';
+import {usePolygonsStore} from '@/store';
+import {toastVariants, useNotify} from '@/composables/useNotify';
 
-export default {
-  name: 'AddManuallyFromWkt',
-  mixins: [ToastMixin],
-  data() {
-    return {
-      wkt: '',
-      isValid: null,
-      error: '',
-    };
-  },
-  computed: {
-    hasEnteredText() {
-      return this.wkt !== '';
-    },
-  },
-  watch: {
-    wkt(value) {
-      this.validate(value);
-    },
-  },
-  methods: {
-    ...mapActions(['addWkt']),
-    createWktFromText() {
-      this.addWkt(this.wkt);
-      this.$emit('done');
-    },
-    validate: debounce(function (value) {
-      let error, valid;
-      if (this.hasEnteredText) {
-        try {
-          validateWKT(value);
-          valid = true;
-          error = '';
-        } catch (e) {
-          valid = false;
-          error = e.message;
-        }
-      } else {
-        valid = null;
-        error = '';
-      }
+const emit = defineEmits(['done']);
+const store = usePolygonsStore();
+const {showToast} = useNotify();
 
-      this.isValid = valid;
-      this.error = error;
-    }, 500),
-    async handleDrop(e) {
-      try {
-        this.wkt = await readAsText(e.dataTransfer.files[0]);
-      } catch (_) {
-        this.showToast('Error', 'Error loading file', toastVariants.ERROR);
-      }
-    },
-  },
-};
+const wkt = ref('');
+const isValid = ref(null);
+const error = ref('');
+
+const hasEnteredText = computed(() => wkt.value !== '');
+
+const validate = debounce((value) => {
+  if (value !== '') {
+    try {
+      validateWKT(value);
+      isValid.value = true;
+      error.value = '';
+    } catch (e) {
+      isValid.value = false;
+      error.value = e.message;
+    }
+  } else {
+    isValid.value = null;
+    error.value = '';
+  }
+}, 500);
+
+watch(wkt, validate);
+
+function createWktFromText() {
+  store.addWkt(wkt.value);
+  emit('done');
+}
+
+async function handleDrop(e) {
+  try {
+    wkt.value = await e.dataTransfer.files[0].text();
+  } catch {
+    showToast('Error', 'Error loading file', toastVariants.ERROR);
+  }
+}
 </script>

@@ -1,17 +1,17 @@
-import {parseFromWK} from 'wkt-parser-helper';
+import {wktToGeojson} from 'wkt-parser-helper';
 
 /**
- * Validates WKT
+ * Validates WKT, throws if invalid
  * @export
  * @param  {string} string WKT string
  * @return {void}
  */
 export function validateWKT(string) {
-  parseFromWK(string);
+  wktToGeojson(string);
 }
 
 /**
- * Validates JSON string as GeoJSON
+ * Validates JSON string as GeoJSON, throws if invalid
  * @export
  * @param  {string} string GeoJSON as string
  * @return {void}

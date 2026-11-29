@@ -1,111 +1,95 @@
-import Vue from 'vue';
-import Vuex from 'vuex';
-import shortid from 'shortid';
+import {computed, ref} from 'vue';
+import {defineStore} from 'pinia';
+import {nanoid} from 'nanoid';
 import area from '@turf/area';
-import {processNumber} from 'number-helper-functions';
 import bboxPolygon from '@turf/bbox-polygon';
+import {processNumber} from 'number-helper-functions';
 import {getGeoJSONBBox} from 'bbox-helper-functions';
-import VuexPersistence from 'vuex-persist';
-import {parseFromWK} from 'wkt-parser-helper';
+import {wktToGeojson} from 'wkt-parser-helper';
 
-const vuexLocal = new VuexPersistence({
-  storage: window.localStorage,
-});
+export const STORAGE_KEY = 'simple-bbox';
 
-Vue.use(Vuex);
+/**
+ * Creates a stored item from a GeoJSON geometry or feature
+ * @param {object} geojson
+ * @return {{id: string, geojson: object, bbox: number[], bboxPolygon: object}}
+ */
+export function createGeoJSONItem(geojson) {
+  const bbox = getGeoJSONBBox(geojson);
 
-class FeatureCollection {
-  constructor(features = []) {
-    this.type = 'FeatureCollection';
-    this.features = features;
-  }
+  return {
+    id: nanoid(10),
+    geojson,
+    bbox,
+    bboxPolygon: bboxPolygon(bbox),
+  };
 }
 
-class Feature {
-  constructor(geometry) {
-    this.type = 'Feature';
-    this.geometry = geometry;
-    this.properties = {};
-  }
+function toFeature(geojson) {
+  return geojson.type === 'Feature'
+    ? geojson
+    : {
+      type: 'Feature',
+      geometry: geojson,
+      properties: {},
+    };
 }
 
-class GeoJSONItem {
+export const usePolygonsStore = defineStore('polygons', () => {
+  const polygons = ref([]);
 
-  /**
-   * Creates an instance of WktItem
-   * @param {geojson} geojson
-   */
-  constructor(geojson) {
-    this.id = shortid();
-    this.geojson = geojson;
-    this.bbox = getGeoJSONBBox(geojson);
-    this.bboxPolygon = bboxPolygon(this.bbox);
+  const fullBBox = computed(() => {
+    if (polygons.value.length === 0) {
+      return [];
+    }
+
+    return getGeoJSONBBox({
+      type: 'FeatureCollection',
+      features: polygons.value.map((d) => toFeature(d.geojson)),
+    });
+  });
+
+  const fullBBoxPolygon = computed(() => (fullBBox.value.length > 0 ? bboxPolygon(fullBBox.value) : null));
+
+  function getPolygonArea(id) {
+    const obj = polygons.value.find((d) => d.id === id);
+
+    return processNumber(area(obj.geojson) / 1000000);
   }
-}
 
-export default new Vuex.Store({
-  state: {
-    polygons: [],
-  },
-  getters: {
-    getPolygons(state) {
-      return state.polygons;
-    },
-    getPolygonIds(state) {
-      return state.polygons.map((d) => d.id);
-    },
-    getFullBBox(state) {
-      if (state.polygons.length > 0) {
-        return getGeoJSONBBox(new FeatureCollection(state.polygons.map((d) => {
-          if (d.geojson.type !== 'Feature') {
-            return new Feature(d.geojson);
-          } else {
-            return d.geojson;
-          }
-        })));
-      } else {
-        return [];
-      }
-    },
-    getFullBBoxPolygon(_, getters) {
-      const fullBBox = getters.getFullBBox;
+  function addPolygon(geojson) {
+    polygons.value.push(createGeoJSONItem(geojson));
+  }
 
-      return fullBBox.length > 0 ? bboxPolygon(fullBBox) : null;
-    },
-    getPolygonArea: (state) => (id) => {
-      const obj = state.polygons.find((d) => d.id === id);
+  function addWkt(wkt) {
+    addPolygon(wktToGeojson(wkt));
+  }
 
-      return processNumber(area(obj.geojson) / 1000000);
-    },
-  },
-  mutations: {
-    updatePolygons(state, polygons) {
-      state.polygons = polygons;
-    },
-    addToPolygons(state, polygon) {
-      state.polygons.push(polygon);
-    },
-    deleteFromPolygons(state, position) {
-      state.polygons.splice(position, 1);
-    },
-  },
-  actions: {
-    addPolygon(context, geojson) {
-      context.commit('addToPolygons', new GeoJSONItem(geojson));
-    },
-    addWkt(context, wkt) {
-      context.commit('addToPolygons', new GeoJSONItem(parseFromWK(wkt)));
-    },
-    deletePolygon(context, id) {
-      const pos = context.getters.getPolygonIds.indexOf(id);
+  function deletePolygon(id) {
+    const pos = polygons.value.findIndex((d) => d.id === id);
 
-      if (pos !== -1) {
-        context.commit('deleteFromPolygons', pos);
-      }
-    },
-    deleteAllPolygons(context) {
-      context.commit('updatePolygons', []);
-    },
+    if (pos !== -1) {
+      polygons.value.splice(pos, 1);
+    }
+  }
+
+  function deleteAllPolygons() {
+    polygons.value = [];
+  }
+
+  return {
+    polygons,
+    fullBBox,
+    fullBBoxPolygon,
+    getPolygonArea,
+    addPolygon,
+    addWkt,
+    deletePolygon,
+    deleteAllPolygons,
+  };
+}, {
+  persist: {
+    key: STORAGE_KEY,
+    pick: ['polygons'],
   },
-  plugins: [vuexLocal.plugin],
 });

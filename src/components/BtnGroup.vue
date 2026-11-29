@@ -1,37 +1,28 @@
 <template lang="pug">
 b-button-group.d-flex
   b-button.w-100(
-    size="sm",
-    variant="secondary",
     v-for="item of items",
     :key="item.value",
-    v-bind:class="{ active: selected === item.value }",
-    v-on:click.prevent="selected = item.value"
+    size="sm",
+    variant="secondary",
+    :class="{ active: selected === item.value }",
+    @click.prevent="selected = item.value"
   ) {{ item.text }}
   slot
 </template>
 
-<script>
-export default {
-  props: {
-    items: {
-      type: Array,
-      required: true,
-    },
-    value: {
-      type: [Number, String],
-      required: true,
-    },
+<script setup>
+import {BButton, BButtonGroup} from 'bootstrap-vue-next';
+
+defineProps({
+  items: {
+    type: Array,
+    required: true,
   },
-  computed: {
-    selected: {
-      get() {
-        return this.value;
-      },
-      set(value) {
-        this.$emit('input', value);
-      },
-    },
-  },
-};
+});
+
+const selected = defineModel({
+  type: [Number, String],
+  required: true,
+});
 </script>
