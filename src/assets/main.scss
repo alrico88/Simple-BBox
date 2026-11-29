@@ -1,4 +1,6 @@
+@use 'sass:color';
 @import url('https://cdn.jsdelivr.net/npm/@xz/fonts@1/serve/fira-sans.min.css');
+
 $font-family-base: 'Fira Sans', Helvetica, Arial, sans-serif;
 
 $light-blue: #f2f1f7;
@@ -7,8 +9,10 @@ $regular-yellow: #ffe9d7;
 $strong-yellow: #d83400;
 $strong-blue: #160f4a;
 
-$font-size-base: 14;
+// Bootstrap 4 interpreted the old unitless `14` as 14px (0.875rem).
+$font-size-base: 0.875rem;
 $body-bg: $light-yellow;
+$body-color: $strong-blue;
 $primary: $strong-blue;
 $warning: $regular-yellow;
 $success: #729210;
@@ -16,8 +20,12 @@ $card-bg: $light-blue;
 $modal-content-bg: $light-yellow;
 $modal-header-border-color: $regular-yellow;
 
-@import 'node_modules/bootstrap/scss/bootstrap.scss';
-@import 'node_modules/bootstrap-vue/src/index.scss';
+// Keep Bootstrap 4 look: white text on the green "success" buttons, links not underlined.
+$min-contrast-ratio: 3;
+$link-decoration: none;
+$link-hover-decoration: underline;
+
+@import 'bootstrap/scss/bootstrap';
 
 .bg-blue {
   background-color: $light-blue;
@@ -34,16 +42,63 @@ $modal-header-border-color: $regular-yellow;
 
 .btn-warning {
   background-color: $strong-yellow;
-  border-color: darken($strong-yellow, 1);
+  border-color: color.adjust($strong-yellow, $lightness: -1%);
   color: white;
 
-  &:hover {
-    background-color: darken($strong-yellow, 1);
-    border-color: darken($strong-yellow, 2);
+  &:hover,
+  &:focus,
+  &:active {
+    background-color: color.adjust($strong-yellow, $lightness: -1%);
+    border-color: color.adjust($strong-yellow, $lightness: -2%);
     color: white;
   }
 }
 
 body {
   color: $primary;
+}
+
+// Replacement for vue2-transitions' ZoomCenterTransition
+.zoom-center-enter-active,
+.zoom-center-leave-active {
+  animation-duration: 0.3s;
+  animation-fill-mode: both;
+}
+
+.zoom-center-enter-active {
+  animation-name: zoomIn;
+}
+
+.zoom-center-leave-active {
+  animation-name: zoomOut;
+}
+
+.zoom-center-move {
+  transition: transform 0.3s;
+}
+
+@keyframes zoomIn {
+  from {
+    opacity: 0;
+    transform: scale3d(0.3, 0.3, 0.3);
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes zoomOut {
+  from {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+    transform: scale3d(0.3, 0.3, 0.3);
+  }
+
+  to {
+    opacity: 0;
+  }
 }

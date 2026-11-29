@@ -1,21 +1,15 @@
 <template lang="pug">
-#app.container-fluid
-  .row
-    map-component
-    result
+b-app
+  .container-fluid
+    .row
+      map-component
+      result
 </template>
 
-<script>
+<script setup>
+import {BApp} from 'bootstrap-vue-next';
 import MapComponent from './components/Map.vue';
 import Result from './components/Result.vue';
-
-export default {
-  name: 'App',
-  components: {
-    MapComponent,
-    Result,
-  },
-};
 </script>
 
 <style>

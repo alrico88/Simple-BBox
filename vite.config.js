@@ -1,15 +1,21 @@
+import {fileURLToPath, URL} from 'node:url';
 import {defineConfig} from 'vite';
-import {createVuePlugin} from 'vite-plugin-vue2';
-import path from 'path';
+import vue from '@vitejs/plugin-vue';
 
 export default defineConfig({
-  plugins: [createVuePlugin()],
+  plugins: [vue()],
   resolve: {
-    alias: [
-      {
-        find: '@',
-        replacement: path.resolve(__dirname, 'src'),
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+  css: {
+    preprocessorOptions: {
+      scss: {
+        // Bootstrap 5.3 still uses @import and legacy colour functions internally.
+        quietDeps: true,
+        silenceDeprecations: ['import', 'global-builtin', 'color-functions', 'if-function'],
       },
-    ],
+    },
   },
 });

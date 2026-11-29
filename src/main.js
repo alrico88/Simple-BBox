@@ -1,19 +1,16 @@
-import Vue from 'vue';
+import {createApp} from 'vue';
+import {createPinia} from 'pinia';
+import piniaPluginPersistedstate from 'pinia-plugin-persistedstate';
 import App from './App.vue';
-import store from './store';
-import VueClipboard from 'vue-clipboard2';
-import {BootstrapVue, BootstrapVueIcons, VBModalPlugin} from 'bootstrap-vue';
+import {migrateLegacyState} from './store/migrateLegacyState';
 
+import 'bootstrap-vue-next/dist/bootstrap-vue-next.css';
+import 'bootstrap-icons/font/bootstrap-icons.css';
 import './assets/main.scss';
 
-Vue.config.productionTip = false;
+migrateLegacyState();
 
-Vue.use(VueClipboard);
-Vue.use(BootstrapVue);
-Vue.use(BootstrapVueIcons);
-Vue.use(VBModalPlugin);
+const pinia = createPinia();
+pinia.use(piniaPluginPersistedstate);
 
-new Vue({
-  store,
-  render: (h) => h(App),
-}).$mount('#app');
+createApp(App).use(pinia).mount('#app');

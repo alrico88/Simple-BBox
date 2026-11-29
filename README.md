@@ -1,24 +1,24 @@
 # simple-bbox
 
+Requires [Bun](https://bun.sh) 1.4+ (Vite also needs Node.js 20.19+ or 22.12+ installed).
+
 ## Project setup
 ```
-yarn install
+bun install
 ```
 
-### Compiles and hot-reloads for development
+### Development server
 ```
-yarn serve
-```
-
-### Compiles and minifies for production
-```
-yarn build
+bun run dev
 ```
 
-### Lints and fixes files
+### Production build (output in `dist/`)
 ```
-yarn lint
+bun run build
+bun run preview
 ```
 
-### Customize configuration
-See [Configuration Reference](https://cli.vuejs.org/config/).
+### Lint
+```
+bun run lint
+```
