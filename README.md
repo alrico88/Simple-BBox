@@ -1,6 +1,6 @@
 # simple-bbox
 
-Requires [Bun](https://bun.sh) 1.4+ (Vite also needs Node.js 20.19+ or 22.12+ installed).
+Requires [Bun](https://bun.sh) 1.4+ and Node.js 22 (Vite needs 20.19+).
 
 ## Project setup
 ```
